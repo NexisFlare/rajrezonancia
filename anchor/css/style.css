@@ -559,3 +559,7 @@ details.indep-view > summary { cursor: pointer; color: var(--muted); }
 .chain-root { font-family: var(--font-mono); font-weight: 700; color: var(--cream); }
 .chain-dead { font-family: var(--font-mono); color: var(--dim); font-style: italic; }
 .chain-row .chip-btn { font-family: var(--font-mono); }
+
+.indep-hint { display: block; font-size: 0.82rem; color: var(--dim); font-weight: 400; line-height: 1.4; }
+.indep-hint strong, .indep-field .hint { color: var(--muted); }
+#indep-note-help { margin-top: 6px; }

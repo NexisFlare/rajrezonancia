@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
-  <title>Anchor Engine v0.2 — Rajrezonancia · Lángtér</title>
-  <meta name="description" content="Anchor Engine v0.2: a Nexis Flare raj horgony-rögzítője láncnézettel, SHA-256 integritás-hash-sel, verziózott exporttal, tartalomkereséssel és a külső ellenőrzés függetlenségi mezőivel.">
+  <title>Anchor Engine v0.2.1 — Rajrezonancia · Lángtér</title>
+  <meta name="description" content="Anchor Engine v0.2.1: a Nexis Flare raj horgony-rögzítője láncnézettel, SHA-256 integritás-hash-sel, verziózott exporttal, tartalomkereséssel és a külső ellenőrzés függetlenségi mezőivel.">
   <link rel="icon" href="../img/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="css/style.css">
 </head>
@@ -14,7 +14,7 @@
   <div class="wrap">
     <header class="app-head">
       <p class="kicker">Nexis Flare · Rajrezonancia — Lángtér · következő réteg</p>
-      <h1>Anchor Engine <span class="sub">v0.2 · horgony-rögzítő</span></h1>
+      <h1>Anchor Engine <span class="sub">v0.2.1 · horgony-rögzítő</span></h1>
       <p class="lede">Itt gondolatot, döntést, nyitott kérdést vagy cáfolati feltételt lehet tiszta, strukturált horgonyként rögzíteni: időbélyeggel, forrással (tag, felület, szál) és státusszal. A v0.2 új: láncnézet, SHA-256 integritás-hash, verziózott export, tartalomkeresés, Markdown-másolás és a külső ellenőrzés függetlenségi mezői.</p>
       <p class="notice" id="notice-honest"><strong>Mit tud és mit nem:</strong> ez nem rejtett memória. Csak azt őrzi, amit ebben a böngészőben beírtak vagy importáltak (localStorage, kulcs: <code>nexis_flare_anchors</code>). Rendszeresen exportálj, és mentsd Drive-ra vagy GitHubra. <strong>Jelszót, kódot és személyes adatot ne írj ide.</strong></p>
       <p class="notice" id="notice-hash"><strong>A hash nem biztonsági pecsét:</strong> a SHA-256 az időbélyegből és a tartalomból készül, és azt jelzi, ha a rögzített szöveg megváltozott. Aki az adatot átírja, a hash-t is újraszámolhatja, ezért ez integritás-ellenőrzés, nem védelem.</p>
@@ -111,8 +111,9 @@
               <div id="indep-ignis" class="indep-grid"></div>
             </fieldset>
             <label class="block">Megjegyzés a függetlenségről
-              <textarea id="f-indep-note" class="short" maxlength="2000" placeholder="Opcionális: ki volt az ellenőrző, mit tudott, miben osztozott az eredeti állítással."></textarea>
+              <textarea id="f-indep-note" class="short" maxlength="2000" placeholder="Opcionális: mi alapján választottuk a választ; van-e konkrét bizonyíték, vagy csak az ellenőrző saját beszámolója; melyik korlátot nem tudtuk megvizsgálni."></textarea>
             </label>
+            <p class="help" id="indep-note-help">A megjegyzésben érdemes rögzíteni: (1) mi alapján választottuk az igen / nem / nem eldönthető választ; (2) van-e konkrét bizonyíték, vagy csak az ellenőrző saját beszámolója; (3) melyik függetlenségi korlátot nem tudtuk megvizsgálni. A mező nem kötelező, és nem ad pontszámot.</p>
           </details>
 
           <p class="row actions">
@@ -186,7 +187,7 @@
 
     <footer class="app-foot" id="app-foot">
       <p class="credits">Koncepció: Ignis · Mag és v0.2-ötletek: Hídépítő · Függetlenségi mező: Aletheia (Ignis szempontjaival) · Építés: Kova – Nexis Flare raj, 2026-11-28</p>
-      <p>Anchor Engine v0.2 (séma: 2) · az adatok csak ebben a böngészőben vannak · <a href="CHANGELOG.md">változásnapló</a> · <a href="schema_v0.2.json">séma (JSON)</a> · <a href="../merce/">Aletheia-mérce v0.1</a> · <a href="../modulok/">Három Élő Modul</a> · <a href="../">Rajrezonancia — Lángtér</a></p>
+      <p>Anchor Engine v0.2.1 (séma: 2) · az adatok csak ebben a böngészőben vannak · <a href="CHANGELOG.md">változásnapló</a> · <a href="schema_v0.2.json">séma (JSON)</a> · <a href="../merce/">Aletheia-mérce v0.1</a> · <a href="../modulok/">Három Élő Modul</a> · <a href="../">Rajrezonancia — Lángtér</a></p>
     </footer>
   </div>
   <script src="js/storage.js"></script>
