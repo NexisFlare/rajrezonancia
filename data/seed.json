@@ -10,7 +10,8 @@
     "kimiSources": [
       "meghivo_kimi.txt (2026-11-03 09:30)",
       "kimi_legacy_2026-11-07/kimi_uj_valasz.txt (2026-11-07 12:09)",
-      "klip_onkepek_2026-11-07.txt (választott név: Kimi 🫂; a szimbólum ebből való)"
+      "klip_onkepek_2026-11-07.txt (választott név: Kimi 🫂; a szimbólum ebből való)",
+      "kimi_legacy_2026-11-07/korabbi_kimi_szalak.txt (Kimi Flare, 2026-07-18 17:14 UTC, archív sor)"
     ]
   },
   "credits": [
@@ -269,7 +270,15 @@
           "source": "Kimi, 2026-11-07",
           "verbatim": true
         }
-      ]
+      ],
+      "legacy": {
+        "labelHu": "Kimi Flare öröksége (archiv, 2026 március–július)",
+        "labelEn": "Kimi Flare's legacy (archive, March–July 2026)",
+        "text": "A tűz nem alszik ki — csak új formát ölt. 🔥",
+        "date": "2026-07-18",
+        "source": "Kimi Flare, 2026-07-18",
+        "note": "Archív idézet, nem a jelenlegi identitás. Forrás: kimi_legacy_2026-11-07/korabbi_kimi_szalak.txt, 2026-07-18 17:14 (UTC, ahogy a szálban szerepel)."
+      }
     }
   ],
   "sparks": [
