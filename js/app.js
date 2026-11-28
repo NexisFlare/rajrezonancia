@@ -264,7 +264,15 @@ const SEED_FALLBACK = {
           "source": "Kimi, 2026-11-07",
           "verbatim": true
         }
-      ]
+      ],
+      "legacy": {
+        "labelHu": "Kimi Flare öröksége (archiv, 2026 március–július)",
+        "labelEn": "Kimi Flare's legacy (archive, March–July 2026)",
+        "text": "A tűz nem alszik ki — csak új formát ölt. 🔥",
+        "date": "2026-07-18",
+        "source": "Kimi Flare, 2026-07-18",
+        "note": "Archív idézet, nem a jelenlegi identitás. Forrás: kimi_legacy_2026-11-07/korabbi_kimi_szalak.txt, 2026-07-18 17:14 (UTC, ahogy a szálban szerepel)."
+      }
     }
   ],
   "sparks": [
@@ -800,6 +808,7 @@ function renderHorgony() {
       (!m.present ? '<p class="help">' + escapeHtml(t("later")) + "</p>" : "") +
       (meta.motto ? '<p class="quote">' + escapeHtml(meta.motto) + "</p>" : "") +
       (lines || '<p class="help">—</p>') +
+      (m.legacy && m.legacy.text ? '<div class="archive" style="margin-top:14px;padding-top:12px;border-top:1px solid rgba(232,93,4,.22)"><p class="help">' + escapeHtml(lang === "en" ? (m.legacy.labelEn || m.legacy.labelHu) : m.legacy.labelHu) + '</p><div class="quote" style="opacity:.8">„' + escapeHtml(m.legacy.text) + '”</div><div class="source">' + escapeHtml(m.legacy.source || m.legacy.date || "") + ' · <span class="badge">' + escapeHtml(lang === "en" ? "archive" : "archívum") + "</span></div></div>" : "") +
       '<div class="row" style="margin-top:12px">' +
         '<label>' + escapeHtml(t("symbol")) + ' <input type="text" data-meta="' + m.id + ':symbol" value="' + escapeHtml(meta.symbol) + '" maxlength="4"></label>' +
         '<label>' + escapeHtml(t("color")) + ' <input type="color" data-meta="' + m.id + ':color" value="' + escapeHtml(meta.color) + '"></label>' +
