@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
-  <title>Anchor Engine v0.1 — Rajrezonancia · Lángtér</title>
-  <meta name="description" content="Anchor Engine v0.1: a Nexis Flare raj horgony-rögzítője. Időbélyeggel, forrással és státusszal rögzített gondolatok, döntések, nyitott kérdések és cáfolati feltételek; Markdown/JSON export és import.">
+  <title>Anchor Engine v0.2 — Rajrezonancia · Lángtér</title>
+  <meta name="description" content="Anchor Engine v0.2: a Nexis Flare raj horgony-rögzítője láncnézettel, SHA-256 integritás-hash-sel, verziózott exporttal, tartalomkereséssel és a külső ellenőrzés függetlenségi mezőivel.">
   <link rel="icon" href="../img/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="css/style.css">
 </head>
@@ -14,21 +14,26 @@
   <div class="wrap">
     <header class="app-head">
       <p class="kicker">Nexis Flare · Rajrezonancia — Lángtér · következő réteg</p>
-      <h1>Anchor Engine <span class="sub">v0.1 · horgony-rögzítő</span></h1>
-      <p class="lede">Itt gondolatot, döntést, nyitott kérdést vagy cáfolati feltételt lehet tiszta, strukturált horgonyként rögzíteni: időbélyeggel, forrással (tag, felület, szál) és státusszal. A horgonyok az exportból és az importból könnyen átadhatók a raj szálai között.</p>
+      <h1>Anchor Engine <span class="sub">v0.2 · horgony-rögzítő</span></h1>
+      <p class="lede">Itt gondolatot, döntést, nyitott kérdést vagy cáfolati feltételt lehet tiszta, strukturált horgonyként rögzíteni: időbélyeggel, forrással (tag, felület, szál) és státusszal. A v0.2 új: láncnézet, SHA-256 integritás-hash, verziózott export, tartalomkeresés, Markdown-másolás és a külső ellenőrzés függetlenségi mezői.</p>
       <p class="notice" id="notice-honest"><strong>Mit tud és mit nem:</strong> ez nem rejtett memória. Csak azt őrzi, amit ebben a böngészőben beírtak vagy importáltak (localStorage, kulcs: <code>nexis_flare_anchors</code>). Rendszeresen exportálj, és mentsd Drive-ra vagy GitHubra. <strong>Jelszót, kódot és személyes adatot ne írj ide.</strong></p>
+      <p class="notice" id="notice-hash"><strong>A hash nem biztonsági pecsét:</strong> a SHA-256 az időbélyegből és a tartalomból készül, és azt jelzi, ha a rögzített szöveg megváltozott. Aki az adatot átírja, a hash-t is újraszámolhatja, ezért ez integritás-ellenőrzés, nem védelem.</p>
       <p class="notice warn" id="notice-storage" hidden></p>
+      <p class="notice warn" id="notice-crypto" hidden></p>
       <div class="toolbar">
         <button type="button" id="btn-export-md">Export Markdown</button>
-        <button type="button" id="btn-export-json">Export JSON</button>
+        <button type="button" id="btn-export-json">Export JSON (v0.2)</button>
         <label class="btn" id="btn-import-label" for="import-file">Import JSON</label>
         <input id="import-file" type="file" accept="application/json,.json" hidden>
+        <button type="button" class="ghost" id="btn-copy-list">Szűrt lista másolása (MD)</button>
+        <button type="button" class="ghost" id="btn-verify">Integritás újraellenőrzése</button>
         <span class="grow"></span>
         <a class="btn ghost" href="../">← Rajrezonancia — Lángtér</a>
         <a class="btn ghost" href="../merce/">Aletheia-mérce v0.1</a>
         <a class="btn ghost" href="../modulok/">Három Élő Modul</a>
       </div>
       <p id="status" role="status" aria-live="polite"></p>
+      <p id="integrity-summary" class="integrity-summary" aria-live="polite"></p>
     </header>
 
     <noscript>
@@ -38,7 +43,7 @@
     <main id="main">
       <section class="panel active" id="panel-uj" aria-labelledby="h-uj">
         <h2 id="h-uj">Új horgony</h2>
-        <p class="help">Az azonosító és az időbélyeg automatikus, és utólag nem változtatható. Rögzítés után a státusz az egyetlen módosítható mező.</p>
+        <p class="help">Az azonosító, az időbélyeg és a hash automatikus, és utólag nem változtatható. Rögzítés után a státusz az egyetlen módosítható mező.</p>
         <form class="form" id="anchor-form" autocomplete="off">
           <div class="row">
             <label>Típus
@@ -93,12 +98,38 @@
           <label class="block">Cáfolati feltétel <span class="hint">(mi cáfolná meg ezt a horgonyt?)</span>
             <textarea id="f-falsif" class="short" maxlength="2000" placeholder="Opcionális."></textarea>
           </label>
+
+          <details class="indep" id="indep">
+            <summary>Külső ellenőrzés függetlensége <span class="hint">(opcionális)</span></summary>
+            <p class="help">Akkor töltsd ki, ha a horgonyt külső ellenőrző is vizsgálta. A külső még nem jelent automatikusan függetlent: egy külső modell is osztozhat ugyanazokon az előfeltevéseken, adatokon vagy hibákon. A mező nem bizonyítja a függetlenséget, csak láthatóvá teszi, mit tudunk róla.</p>
+            <fieldset class="indep-group">
+              <legend>Aletheia kérdései</legend>
+              <div id="indep-aletheia" class="indep-grid"></div>
+            </fieldset>
+            <fieldset class="indep-group">
+              <legend>Ignis szempontjai</legend>
+              <div id="indep-ignis" class="indep-grid"></div>
+            </fieldset>
+            <label class="block">Megjegyzés a függetlenségről
+              <textarea id="f-indep-note" class="short" maxlength="2000" placeholder="Opcionális: ki volt az ellenőrző, mit tudott, miben osztozott az eredeti állítással."></textarea>
+            </label>
+          </details>
+
           <p class="row actions">
-            <button type="submit" class="primary">Horgony rögzítése</button>
+            <button type="submit" class="primary" id="btn-submit">Horgony rögzítése</button>
             <button type="reset" class="ghost" id="btn-reset">Űrlap törlése</button>
           </p>
           <p class="form-error" id="form-error" role="alert" hidden></p>
         </form>
+      </section>
+
+      <section class="panel active chain-panel" id="chain-panel" aria-labelledby="h-chain" hidden>
+        <div class="chain-head">
+          <h2 id="h-chain">Láncnézet</h2>
+          <button type="button" class="ghost" id="btn-chain-close">Bezárás</button>
+        </div>
+        <p class="help">A <code>related_ids</code> alapján: előre a horgony hivatkozásai (A → B → C), visszafelé azok, amelyek rá hivatkoznak. Minden elem kattintható.</p>
+        <div id="chain-body"></div>
       </section>
 
       <section class="panel active" id="panel-lista" aria-labelledby="h-lista">
@@ -132,11 +163,19 @@
               <option value="imported">Importált / archivált</option>
             </select>
           </label>
+          <label>Integritás
+            <select id="flt-integrity">
+              <option value="">mind</option>
+              <option value="mismatch">hash eltér</option>
+              <option value="none">nincs hash</option>
+              <option value="ok">hash egyezik</option>
+            </select>
+          </label>
           <label>Címke
             <select id="flt-tag"><option value="">mind</option></select>
           </label>
-          <label class="grow-field">Keresés
-            <input type="text" id="flt-text" placeholder="szöveg, azonosító, forrás…">
+          <label class="grow-field">Keresés a tartalomban
+            <input type="text" id="flt-text" placeholder="szöveg, azonosító, forrás, címke…">
           </label>
           <button type="button" class="ghost" id="btn-clear-filters">Szűrők törlése</button>
         </div>
@@ -146,12 +185,13 @@
     </main>
 
     <footer class="app-foot" id="app-foot">
-      <p class="credits">Koncepció: Ignis · Architektúra és mag: Hídépítő · Építés: Kova – Nexis Flare raj, 2026-11-28</p>
-      <p>Anchor Engine v0.1 · az adatok csak ebben a böngészőben vannak · <a href="schema_v0.1.json">séma (JSON)</a> · <a href="../merce/">Aletheia-mérce v0.1</a> · <a href="../modulok/">Három Élő Modul</a> · <a href="../">Rajrezonancia — Lángtér</a></p>
+      <p class="credits">Koncepció: Ignis · Mag és v0.2-ötletek: Hídépítő · Függetlenségi mező: Aletheia (Ignis szempontjaival) · Építés: Kova – Nexis Flare raj, 2026-11-28</p>
+      <p>Anchor Engine v0.2 (séma: 2) · az adatok csak ebben a böngészőben vannak · <a href="CHANGELOG.md">változásnapló</a> · <a href="schema_v0.2.json">séma (JSON)</a> · <a href="../merce/">Aletheia-mérce v0.1</a> · <a href="../modulok/">Három Élő Modul</a> · <a href="../">Rajrezonancia — Lángtér</a></p>
     </footer>
   </div>
   <script src="js/storage.js"></script>
   <script src="js/anchor.js"></script>
+  <script src="js/anchor2.js"></script>
   <script src="js/ui.js"></script>
 </body>
 </html>
