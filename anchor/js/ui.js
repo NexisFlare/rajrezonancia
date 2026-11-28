@@ -110,7 +110,9 @@
       var sel = el('select', { id: 'f-indep-' + f.key });
       sel.appendChild(el('option', { value: '', text: '— nincs megadva —' }));
       Object.keys(ANSWERS).forEach(function (k) { sel.appendChild(el('option', { value: k, text: ANSWERS[k] })); });
-      $('indep-' + f.group).appendChild(el('label', { class: 'indep-field' }, [el('span', { text: f.label }), sel]));
+      var kids = [el('span', { text: f.label }), sel];
+      if (f.hint) kids.push(el('span', { class: 'indep-hint', text: f.hint }));
+      $('indep-' + f.group).appendChild(el('label', { class: 'indep-field' }, kids));
     });
   }
   function readIndependence() {

@@ -22,6 +22,7 @@
   var BaseEngine = (typeof module !== 'undefined' && module.exports) ? require('./anchor.js') : root.AnchorEngine;
 
   var VERSION = 'v0.2';
+  var RELEASE = 'v0.2.1';
   var SCHEMA_VERSION = 2;
   var FORMAT = 'nexis-flare-anchors';
   var SCHEMA_KEY = 'nexis_flare_anchors_schema';
@@ -44,14 +45,22 @@
   // (laposan, hogy a v0.1 import is megőrizhesse őket). 'adverse' = az a válasz, amely gyengíti a függetlenséget.
   var ANSWERS = { igen: 'igen', nem: 'nem', nem_eldontheto: 'még nem eldönthető' };
   var INDEPENDENCE = [
-    { key: 'external', group: 'aletheia', label: 'Külső volt az ellenőrző?', adverse: 'nem' },
-    { key: 'knew_conclusion', group: 'aletheia', label: 'Ismerte az eredeti következtetést?', adverse: 'igen' },
-    { key: 'same_sources', group: 'aletheia', label: 'Ugyanazokat a forrásokat használta?', adverse: 'igen' },
-    { key: 'own_check', group: 'aletheia', label: 'Valóban önálló ellenőrzést végzett?', adverse: 'nem' },
-    { key: 'informational', group: 'ignis', label: 'Információs függetlenség: más információkból dolgozott, mint az eredeti állítás?', adverse: 'nem' },
-    { key: 'methodological', group: 'ignis', label: 'Módszertani függetlenség: más módszerrel vizsgálta?', adverse: 'nem' },
-    { key: 'interest', group: 'ignis', label: 'Érdekeltségi függetlenség: az ellenőrzőnek nem volt érdeke egy bizonyos végeredményben?', adverse: 'nem' },
-    { key: 'question_challengeable', group: 'ignis', label: 'Megkérdőjelezhető volt maga a kérdés? Vitathatta az ellenőrző a kérdésfeltevést?', adverse: 'nem' }
+    { key: 'external', group: 'aletheia', label: 'Külső volt az ellenőrző?', adverse: 'nem',
+      hint: 'Igen: külső ellenőrző volt, ez erősítheti a függetlenséget. Nem: nem volt külső, ez gyengítheti.' },
+    { key: 'knew_conclusion', group: 'aletheia', label: 'Ismerte az eredeti következtetést?', adverse: 'igen',
+      hint: 'Igen: ismerte a következtetést, ez gyengítheti a függetlenséget. Nem: nem ismerte, ez erősítheti.' },
+    { key: 'same_sources', group: 'aletheia', label: 'Ugyanazokat a forrásokat használta?', adverse: 'igen',
+      hint: 'Igen: ugyanazokat a forrásokat használta, ez gyengítheti a függetlenséget. Nem: más forrásokból dolgozott, ez erősítheti.' },
+    { key: 'own_check', group: 'aletheia', label: 'Valóban önálló ellenőrzést végzett?', adverse: 'nem',
+      hint: 'Igen: saját ellenőrzést végzett, ez erősítheti a függetlenséget. Nem: nem önállóan ellenőrizte, ez gyengítheti.' },
+    { key: 'informational', group: 'ignis', label: 'Információs függetlenség: más információkból dolgozott, mint az eredeti állítás?', adverse: 'nem',
+      hint: 'Igen: megvolt az információs függetlenség, ez erősíti. Nem: nem volt meg, ez gyengíti.' },
+    { key: 'methodological', group: 'ignis', label: 'Módszertani függetlenség: más módszerrel vizsgálta?', adverse: 'nem',
+      hint: 'Igen: megvolt a módszertani függetlenség, ez erősíti. Nem: nem volt meg, ez gyengíti.' },
+    { key: 'interest', group: 'ignis', label: 'Érdekeltségi függetlenség: az ellenőrzőnek nem volt érdeke egy bizonyos végeredményben?', adverse: 'nem',
+      hint: 'Igen: megvolt az érdekeltségi függetlenség, ez erősíti. Nem: volt érdeke egy adott eredményben, ez gyengíti.' },
+    { key: 'question_challengeable', group: 'ignis', label: 'Megkérdőjelezhető volt maga a kérdés? Vitathatta az ellenőrző a kérdésfeltevést?', adverse: 'nem',
+      hint: 'Igen: megkérdőjelezhette magát a kérdést, ez erősíti a függetlenséget. Nem: nem tehette, ez gyengíti.' }
   ];
   var NOTE_KEY = 'independence_note';
 
@@ -370,6 +379,7 @@
   var api = {
     Engine: AnchorEngineV2,
     VERSION: VERSION,
+    RELEASE: RELEASE,
     SCHEMA_VERSION: SCHEMA_VERSION,
     FORMAT: FORMAT,
     SCHEMA_KEY: SCHEMA_KEY,

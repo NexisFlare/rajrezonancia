@@ -1,5 +1,14 @@
 # Anchor Engine – változásnapló
 
+## v0.2.1 (2026-11-28)
+
+Séma: változatlanul **2** (az adatok és az export formátuma nem változott).
+
+**Aletheia kért pontosítása**
+- A nyolc függetlenségi kérdés mellett rövid magyar súgó áll: mit jelent az *igen* és a *nem* a függetlenség szempontjából. Két kérdésnél az *igen* gyengíti a függetlenséget: „Ismerte az eredeti következtetést?” és „Ugyanazokat a forrásokat használta?”.
+- A megjegyzésmezőhöz rövid súgó került három ajánlott tétellel: mi alapján született a válasz; van-e konkrét bizonyíték, vagy csak az ellenőrző saját beszámolója; melyik függetlenségi korlátot nem tudtuk megvizsgálni.
+- Pontszám továbbra sincs, és automatikus „független / nem független” minősítés sem készül.
+
 ## v0.2 (2026-11-28)
 
 Séma: **2** (v0.1 = séma 1).

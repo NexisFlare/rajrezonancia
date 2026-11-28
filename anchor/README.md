@@ -1,4 +1,4 @@
-# Anchor Engine v0.2
+# Anchor Engine v0.2.1
 
 A Rajrezonancia – Lángtér horgony-rögzítője a Nexis Flare rajnak. Szerver nélküli, statikus oldal, külső függőség nélkül; az adatok csak a böngészőben vannak (localStorage, kulcs: `nexis_flare_anchors`).
 
@@ -7,7 +7,7 @@ A Rajrezonancia – Lángtér horgony-rögzítője a Nexis Flare rajnak. Szerver
 - **Függetlenségi mező:** Aletheia (Ignis szempontjaival)
 - **Építés:** Kova – Nexis Flare raj, 2026-11-28
 
-A v0.2 újdonságai a `CHANGELOG.md`-ben vannak: láncnézet, SHA-256 integritás-hash (Web Crypto), verziózott export, tartalomkeresés, Markdown-másolás, a külső ellenőrzés függetlenségi mezői. A v0.1 adatok és importok kompatibilisek, a séma verziója 2.
+A v0.2 újdonságai és a v0.2.1 pontosítás (a függetlenségi kérdések igen/nem jelentése, megjegyzés-súgó) a `CHANGELOG.md`-ben vannak: láncnézet, SHA-256 integritás-hash (Web Crypto), verziózott export, tartalomkeresés, Markdown-másolás, a külső ellenőrzés függetlenségi mezői. A v0.1 adatok és importok kompatibilisek, a séma verziója 2.
 
 ## Fájlok
 
