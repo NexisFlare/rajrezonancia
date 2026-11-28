@@ -1,13 +1,15 @@
 /**
- * Anchor Engine v0.2 – felület.
- * A mag (anchor.js, Hídépítő) és a v0.2 alosztály (anchor2.js) kapja az adatokat; ez a fájl az
- * űrlapot, a listát, a szűrőket, a láncnézetet, az exportot és az importot köti hozzá.
+ * Anchor Engine v0.3 – felület.
+ * A mag (anchor.js, Hídépítő), a v0.2 alosztály (anchor2.js) és a v0.3 alosztály (anchor3.js) kapja az adatokat;
+ * ez a fájl az űrlapot, a listát, a szűrőket, a láncnézetet, a lánc-exportot, a státusz-naplót, a GitHub-hivatkozást,
+ * a globális áttekintést, az exportot és az importot köti hozzá.
  * A horgonyok szövegét mindig textContent-tel jelenítjük meg, soha nem innerHTML-lel.
  */
 (function () {
   'use strict';
 
   var V2 = window.AnchorV2;
+  var V3 = window.AnchorV3;
   var TYPES = V2.TYPES, STATUSES = V2.STATUSES, ANSWERS = V2.ANSWERS, INDEP = V2.INDEPENDENCE;
   var MAX_IMPORT_BYTES = 2 * 1024 * 1024;
   var INTEG_LABEL = {
@@ -17,9 +19,12 @@
   var $ = function (id) { return document.getElementById(id); };
 
   var corruptSaved = AnchorStorage.guardCorrupt();
-  var engine = new V2.Engine(AnchorStorage.KEY);
+  var engine = new V3.Engine(AnchorStorage.KEY);
   var integ = {};
   var chainId = null;
+  var openLog = {}, openGh = {};
+  var lastBy = '';
+  var PREVIEW_MAX = 200000;
 
   function el(tag, props, children) {
     var n = document.createElement(tag);
@@ -199,6 +204,97 @@
     return el('details', { class: 'indep-view' }, children);
   }
 
+
+  // ---------- státusz-napló és GitHub-hivatkozás a kártyán ----------
+  function logEntryText(e) {
+    return fmtTime(e.at) + ' · ' + e.by + ': ' + (e.from ? STATUSES[e.from] + ' → ' : 'rögzítéskor: ') + STATUSES[e.to] + (e.reason ? ' — ' + e.reason : '');
+  }
+
+  function statusLogBlock(a) {
+    var log = a.status_log || [];
+    var kids = [el('summary', { text: 'Státusz-napló (' + log.length + ')' })];
+    if (log.length) {
+      kids.push(el('ol', { class: 'log-list' }, log.map(function (e) { return el('li', { text: logEntryText(e) }); })));
+    } else {
+      kids.push(el('p', { class: 'help', text: 'Még nincs bejegyzés. A v0.3 előtt rögzített horgonyoknál a korábbi státuszváltások nem naplózottak; ezt utólag nem találjuk ki.' }));
+    }
+    var sel = el('select', { class: 'sl-to', 'aria-label': 'Új státusz' });
+    Object.keys(STATUSES).forEach(function (k) {
+      if (k === a.status) return;
+      sel.appendChild(el('option', { value: k, text: STATUSES[k] }));
+    });
+    var by = el('input', { type: 'text', class: 'sl-by', maxlength: '120', placeholder: 'Ki módosítja?', 'aria-label': 'Ki módosítja' });
+    by.value = lastBy || (AnchorStorage.getPrefs().member || '');
+    kids.push(el('div', { class: 'log-form' }, [
+      el('span', { class: 'source', text: 'Mostani státusz: ' + (STATUSES[a.status] || a.status) + ' → ' }),
+      sel, by,
+      el('input', { type: 'text', class: 'sl-why', maxlength: '1000', placeholder: 'Miért? (ajánlott)', 'aria-label': 'Indok' }),
+      el('button', { type: 'button', class: 'ghost', 'data-act': 'status-apply', 'data-id': a.id, text: 'Státusz rögzítése' })
+    ]));
+    var d = el('details', { class: 'log-view', 'data-kind': 'log', 'data-id': a.id }, kids);
+    if (openLog[a.id]) d.open = true;
+    return d;
+  }
+
+  function ghStateText(entry, a) {
+    if (!entry) return { text: 'Még nincs ellenőrizve. Az „Ellenőrzés most” gomb a nyilvános api.github.com-ot kérdezi meg.', cls: '' };
+    var s = entry.state;
+    if (s === 'ok') {
+      var i = entry.info || {};
+      var t = 'Megtalálva az api.github.com-on. Commit-dátum: ' + fmtTime(i.committed_at) + '. Ellenőrizve: ' + fmtTime(entry.checked_at) + '. ';
+      t += i.mentions_hash ? 'A commit üzenete tartalmazza a horgony hash-ének elejét. ' : 'A commit üzenete nem említi a horgony hash-ét, ezért a commit nem bizonyítja, hogy éppen ez a szöveg szerepelt benne. ';
+      if (i.before_anchor) t += 'Figyelem: a commit korábbi, mint a horgony időbélyege, ezért a horgony létezését nem igazolja. ';
+      if (entry.recheck_failed) t += 'A legutóbbi újraellenőrzés nem sikerült (' + entry.recheck_failed + '), a korábbi eredményt mutatom.';
+      return { text: t.trim(), cls: i.before_anchor ? 'warn' : 'ok' };
+    }
+    var d = entry.detail ? ' (' + entry.detail + ')' : '';
+    if (s === 'notfound') return { text: 'Ezen a hivatkozáson nem található nyilvános commit (elírás, privát tár vagy törölt commit lehet). A hivatkozás megmarad.', cls: 'warn' };
+    if (s === 'ratelimit') return { text: 'A GitHub most nem válaszolt' + d + ': kérésszám-korlát vagy tiltás lehet. A hivatkozás megmarad, próbáld újra később.', cls: 'warn' };
+    if (s === 'network') return { text: 'Az api.github.com nem érhető el' + d + '. A hivatkozás megmarad, a horgony ettől még teljes értékű; próbáld újra később.', cls: 'warn' };
+    if (s === 'incomplete') return { text: 'A hivatkozásból hiányzik a tárhely (tulajdonos/tár), ezért nem ellenőrizhető.', cls: 'warn' };
+    if (s === 'invalid') return { text: 'A hivatkozás nem értelmezhető, ezért nem ellenőrizhető.', cls: 'warn' };
+    return { text: 'Az ellenőrzés most nem sikerült' + d + '. A hivatkozás megmarad, próbáld újra később.', cls: 'warn' };
+  }
+
+  function githubBadge(a) {
+    var m = a.meta || {};
+    if (!m[V3.GH_KEY]) return null;
+    var e = engine.githubEntry(a.id);
+    if (e && e.state === 'ok') {
+      var i = e.info || {};
+      return el('span', { class: 'badge ext-ts', title: 'Az api.github.com szerint a commit létezik; commit-dátum: ' + (i.committed_at || '') + '. A dátumot a commit készítője adja, ez nem szigorú időbélyeg-hitelesítés.', text: 'külső időbélyeg' });
+    }
+    return el('span', { class: 'badge gh-pending', title: 'GitHub-commit hivatkozás van megadva, de a feloldása nem sikerült vagy még nem történt meg.', text: 'GitHub-hivatkozás' });
+  }
+
+  function githubBlock(a) {
+    var m = a.meta || {};
+    var ref = m[V3.GH_KEY] || '';
+    var entry = ref ? engine.githubEntry(a.id) : null;
+    var parsed = ref ? V3.parseGithubRef(ref) : null;
+    var kids = [el('summary', { text: 'GitHub-commit / külső időbélyeg' + (ref ? (entry && entry.state === 'ok' ? ' (megtalálva)' : ' (megadva)') : ' (nincs megadva)') })];
+    if (ref) {
+      var line = el('p', { class: 'source' }, [text('Hivatkozás: ')]);
+      if (parsed && parsed.url) line.appendChild(el('a', { href: parsed.url, rel: 'noopener noreferrer', target: '_blank', text: parsed.owner + '/' + parsed.repo + '@' + parsed.sha.slice(0, 12) }));
+      else line.appendChild(el('code', { text: ref }));
+      kids.push(line);
+      var st = !parsed ? ghStateText({ state: 'invalid' }, a) : parsed.incomplete ? ghStateText({ state: 'incomplete' }, a) : ghStateText(entry, a);
+      kids.push(el('p', { class: 'gh-result ' + st.cls, text: st.text }));
+    } else {
+      kids.push(el('p', { class: 'help', text: 'Opcionális. Ha egy GitHub-commit a horgony hash-ét vagy szövegét tartalmazza, itt hivatkozhatsz rá.' }));
+    }
+    var inp = el('input', { type: 'text', class: 'gh-input', maxlength: '300', placeholder: 'https://github.com/tulajdonos/tár/commit/hash vagy tulajdonos/tár@hash', 'aria-label': 'GitHub-commit hivatkozás' });
+    inp.value = ref;
+    var chk = el('button', { type: 'button', class: 'ghost', 'data-act': 'gh-check', 'data-id': a.id, text: 'Ellenőrzés most' });
+    if (!ref || !parsed || parsed.incomplete) chk.disabled = true;
+    kids.push(el('div', { class: 'log-form' }, [inp,
+      el('button', { type: 'button', class: 'ghost', 'data-act': 'gh-save', 'data-id': a.id, text: 'Hivatkozás mentése' }), chk]));
+    kids.push(el('p', { class: 'help', text: 'A „külső időbélyeg” azt jelenti, hogy a commit a nyilvános GitHubon létezik. A commit dátumát a commit készítője adja, ezért ez nem szigorú időbélyeg-hitelesítés; ott erősebb, ahol a commit üzenete a horgony hash-ét tartalmazza.' }));
+    var d = el('details', { class: 'gh-view', 'data-kind': 'gh', 'data-id': a.id }, kids);
+    if (openGh[a.id]) d.open = true;
+    return d;
+  }
+
   function renderCard(a, q) {
     var origin = AnchorStorage.originOf(a.id);
     var known = {};
@@ -209,6 +305,7 @@
       el('span', { class: 'badge type-' + a.type, text: TYPES[a.type] || a.type }),
       el('span', { class: 'badge ' + (origin === 'imported' ? 'origin-imported' : 'origin-new'), text: origin === 'imported' ? 'Importált / archivált' : 'Új' }),
       el('span', { class: 'badge integ integ-' + st, text: INTEG_LABEL[st] || st }),
+      githubBadge(a),
       el('span', { class: 'a-id mono', text: a.id })
     ]);
 
@@ -247,14 +344,10 @@
       ]));
     }
 
-    var statusSel = el('select', { 'data-act': 'status', 'data-id': a.id, 'aria-label': 'Státusz módosítása' });
-    Object.keys(STATUSES).forEach(function (k) {
-      var o = el('option', { value: k, text: STATUSES[k] });
-      if (a.status === k) o.selected = true;
-      statusSel.appendChild(o);
-    });
+    parts.push(statusLogBlock(a));
+    parts.push(githubBlock(a));
     parts.push(el('div', { class: 'a-actions' }, [
-      el('label', { class: 'inline' }, [el('span', { text: 'Státusz' }), statusSel]),
+      el('span', { class: 'badge status-' + a.status, text: 'Státusz: ' + (STATUSES[a.status] || a.status) }),
       el('span', { class: 'grow' }),
       el('button', { type: 'button', class: 'ghost', 'data-act': 'chain', 'data-id': a.id, text: 'Lánc' }),
       el('button', { type: 'button', class: 'ghost', 'data-act': 'copy', 'data-id': a.id, text: 'Másolás MD' }),
@@ -273,6 +366,7 @@
     rows.forEach(function (a) { list.appendChild(renderCard(a, f.text)); });
     $('empty').hidden = rows.length > 0;
     $('count').textContent = '(' + rows.length + ' / ' + engine.anchors.length + ')';
+    renderOverview();
     if (chainId) renderChain();
   }
 
@@ -294,6 +388,62 @@
       renderList();
       return r.counts;
     });
+  }
+
+
+  // ---------- globális áttekintés ----------
+  function excerpt(a, n) {
+    var s = String(a.content || '').replace(/\s+/g, ' ').trim();
+    return s.length > n ? s.slice(0, n - 1) + '…' : s;
+  }
+  function overviewList(items, byId, note) {
+    var LIM = 10;
+    function li(it) {
+      var a = byId[it.id];
+      return el('li', { class: 'ov-item' }, [
+        chip(it.id, function () { showChain(it.id); $('chain-panel').scrollIntoView && $('chain-panel').scrollIntoView(); }, 'Láncnézet erre a horgonyra'),
+        el('span', { class: 'source', text: ' ' + note(it) }),
+        el('span', { class: 'ov-ex', text: a ? ' · ' + excerpt(a, 70) : '' })
+      ]);
+    }
+    var box = el('div', { class: 'ov-list-wrap' });
+    box.appendChild(el('ul', { class: 'ov-list' }, items.slice(0, LIM).map(li)));
+    if (items.length > LIM) {
+      box.appendChild(el('details', { class: 'ov-more' }, [
+        el('summary', { text: 'További ' + (items.length - LIM) + ' horgony' }),
+        el('ul', { class: 'ov-list' }, items.slice(LIM).map(li))
+      ]));
+    }
+    return box;
+  }
+  function renderOverview() {
+    var body = $('overview-body');
+    while (body.firstChild) body.removeChild(body.firstChild);
+    var ov = engine.overview();
+    $('overview-count').textContent = '(' + ov.total + ' horgony)';
+    if (!ov.total) { body.appendChild(el('p', { class: 'help', text: 'Még nincs horgony, így nincs mit áttekinteni.' })); return; }
+    var byId = {};
+    engine.anchors.forEach(function (a) { byId[a.id] = a; });
+    body.appendChild(el('p', { class: 'ov-sum', text: ov.total + ' horgony · ' + ov.roots.length + ' gyökér · ' + ov.leaves.length + ' levél (ebből ' + ov.isolated + ' különálló) · ' + ov.missing.length + ' hiányzó azonosító' }));
+    var cols = el('div', { class: 'ov-cols' });
+    var c1 = el('div', { class: 'ov-col' }, [el('h3', { text: 'Gyökér-horgonyok' }),
+      el('p', { class: 'help', text: 'Akikre más horgonyok hivatkoznak; a legtöbbet hivatkozott elöl.' })]);
+    if (ov.roots.length) c1.appendChild(overviewList(ov.roots, byId, function (it) { return '← ' + it.in + ' hivatkozás'; }));
+    else c1.appendChild(el('p', { class: 'help', text: 'Még egyik horgonyra sem hivatkozik másik.' }));
+    var c2 = el('div', { class: 'ov-col' }, [el('h3', { text: 'Levél-horgonyok' }),
+      el('p', { class: 'help', text: 'Akikre senki sem hivatkozik; a legújabb elöl.' })]);
+    if (ov.leaves.length) c2.appendChild(overviewList(ov.leaves, byId, function (it) { return it.out ? '→ ' + it.out + ' horgonyra hivatkozik' : '(különálló)'; }));
+    else c2.appendChild(el('p', { class: 'help', text: 'Minden horgonyra hivatkozik valaki.' }));
+    cols.appendChild(c1); cols.appendChild(c2);
+    body.appendChild(cols);
+    if (ov.missing.length) {
+      var miss = el('div', { class: 'ov-miss' }, [el('h3', { text: 'Hiányzó azonosítók' }),
+        el('p', { class: 'help', text: 'Hivatkoznak rájuk, de nincsenek ebben a böngészőben. Importáld azt az exportot, amelyben szerepelnek.' })]);
+      miss.appendChild(el('ul', { class: 'ov-list' }, ov.missing.slice(0, 20).map(function (m) {
+        return el('li', { class: 'ov-item' }, [el('span', { class: 'chain-dead', text: m.id }), el('span', { class: 'source', text: ' ← ' + m.from.join(', ') })]);
+      })));
+      body.appendChild(miss);
+    }
   }
 
   // ---------- láncnézet ----------
@@ -327,6 +477,8 @@
     if (c.forward.length) body.appendChild(el('ul', { class: 'chain-list' }, c.forward.map(function (p) { return chainRow(p, chainId, true); })));
     else body.appendChild(el('p', { class: 'help', text: 'Ez a horgony nem hivatkozik másra.' }));
     if (c.truncated) body.appendChild(el('p', { class: 'help', text: 'A lánc hosszú, csak az első 60 ág látszik.' }));
+    var mdText = engine.exportChainMarkdown(chainId);
+    $('chain-md').value = mdText.length > PREVIEW_MAX ? mdText.slice(0, PREVIEW_MAX) + '\n\n… (az előnézet itt megáll; a másolás és a letöltés a teljes szöveget adja)\n' : mdText;
     body.appendChild(el('p', { class: 'row actions' }, [
       chip('Mutasd a listában', function () { clearFilters(); $('flt-text').value = chainId; renderList(); $('panel-lista').scrollIntoView && $('panel-lista').scrollIntoView(); }, 'A lista szűrése erre az azonosítóra')
     ]));
@@ -351,6 +503,12 @@
     var related = splitList($('f-related').value);
     var meta = readIndependence();
     if (falsif) meta.falsification_criteria = falsif;
+    var gh = $('f-github').value.trim();
+    if (gh) {
+      var pr = V3.parseGithubRef(gh);
+      if (!pr || pr.incomplete) { showFormError('A GitHub-commit hivatkozás nem értelmezhető. Használd az URL-t (https://github.com/tulajdonos/tár/commit/hash) vagy a tulajdonos/tár@hash alakot, vagy hagyd üresen.'); $('f-github').focus(); return Promise.resolve(); }
+      meta[V3.GH_KEY] = gh;
+    }
 
     $('btn-submit').disabled = true;
     return engine.addAnchorSealed({
@@ -360,26 +518,35 @@
     }).then(function (anchor) {
       AnchorStorage.forget(anchor.id);
       AnchorStorage.setPrefs({ member: member, platform: platform, thread: thread });
-      ['f-content', 'f-falsif', 'f-tags', 'f-related'].forEach(function (id) { $(id).value = ''; });
+      ['f-content', 'f-falsif', 'f-tags', 'f-related', 'f-github'].forEach(function (id) { $(id).value = ''; });
       resetIndependence();
       var unknown = related.filter(function (rid) { return !engine.anchors.some(function (a) { return a.id === rid; }); });
       setStatus('Rögzítve: ' + anchor.id + (anchor.hash ? ' · SHA-256: ' + anchor.hash.slice(0, 12) + '…' : ' · hash nélkül (a böngésző nem ad Web Crypto-t)') +
         (unknown.length ? ' · figyelem: ezek a kapcsolódó azonosítók nincsenek ebben a böngészőben: ' + unknown.join(', ') : ''), unknown.length ? 'warn' : 'ok');
+      if (anchor.meta && anchor.meta[V3.GH_KEY]) checkGithubAndRender(anchor.id);
       return verifyAndRender();
     }).then(function () { $('btn-submit').disabled = false; }, function (e) { $('btn-submit').disabled = false; setStatus(e.message, 'err'); });
   }
 
   function anchorById(id) { return engine.anchors.filter(function (a) { return a.id === id; })[0]; }
 
-  function onListChange(ev) {
-    var t = ev.target;
-    if (t && t.getAttribute && t.getAttribute('data-act') === 'status') {
-      try {
-        engine.updateAnchorStatus(t.getAttribute('data-id'), t.value);
-        setStatus('Státusz módosítva: ' + t.getAttribute('data-id') + ' → ' + STATUSES[t.value], 'ok');
-      } catch (e) { setStatus(e.message, 'err'); }
+  function checkGithubAndRender(id) {
+    openGh[id] = true;
+    setStatus('GitHub-commit ellenőrzése az api.github.com-on…', '');
+    return engine.checkGithub(id).then(function (e) {
+      var ok = e.state === 'ok';
+      setStatus(ok ? 'A commit megtalálva, a horgony „külső időbélyeg” jelzést kapott: ' + id + '.' : 'A commit most nem oldható fel (' + e.state + '), a hivatkozás megmarad: ' + id + '.', ok ? 'ok' : 'warn');
       renderList();
-    }
+      return e;
+    });
+  }
+
+  function onListToggle(ev) {
+    var d = ev.target;
+    if (!d || !d.getAttribute) return;
+    var kind = d.getAttribute('data-kind'), id = d.getAttribute('data-id');
+    if (kind === 'log') openLog[id] = d.open;
+    else if (kind === 'gh') openGh[id] = d.open;
   }
 
   function onListClick(ev) {
@@ -398,6 +565,27 @@
     } else if (act === 'chain') {
       showChain(id);
       $('chain-panel').scrollIntoView && $('chain-panel').scrollIntoView();
+    } else if (act === 'status-apply') {
+      var card = t.closest('article');
+      var to = card.querySelector('.sl-to').value, by = card.querySelector('.sl-by').value, why = card.querySelector('.sl-why').value;
+      try {
+        engine.changeStatus(id, to, by, why);
+        lastBy = by.trim();
+        openLog[id] = true;
+        setStatus('Státusz módosítva és naplózva: ' + id + ' → ' + STATUSES[to] + (why.trim() ? ' (indok rögzítve)' : ' (indok nélkül)'), 'ok');
+      } catch (e) { setStatus(e.message, 'err'); }
+      renderList();
+    } else if (act === 'gh-save') {
+      var card2 = t.closest('article');
+      var val = card2.querySelector('.gh-input').value;
+      try {
+        engine.setGithubRef(id, val);
+        openGh[id] = true;
+        if (val.trim()) { renderList(); checkGithubAndRender(id); }
+        else { setStatus('GitHub-hivatkozás törölve: ' + id, 'ok'); renderList(); }
+      } catch (e) { setStatus(e.message, 'err'); }
+    } else if (act === 'gh-check') {
+      checkGithubAndRender(id);
     } else if (act === 'copy') {
       var a = anchorById(id);
       if (!a) return;
@@ -408,13 +596,24 @@
 
   function exportMD() {
     if (!engine.anchors.length) { setStatus('Még nincs mit exportálni.', 'warn'); return; }
-    download('anchors_v0.2_' + todayStamp() + '.md', 'text/markdown', engine.exportToMarkdown());
+    download('anchors_v0.3_' + todayStamp() + '.md', 'text/markdown', engine.exportToMarkdown());
     setStatus('Markdown export letöltve (' + engine.anchors.length + ' horgony).', 'ok');
   }
   function exportJSON() {
     if (!engine.anchors.length) { setStatus('Még nincs mit exportálni.', 'warn'); return; }
-    download('anchors_v0.2_' + todayStamp() + '.json', 'application/json', engine.exportToJSON());
-    setStatus('JSON export letöltve (v0.2, séma 2, ' + engine.anchors.length + ' horgony).', 'ok');
+    download('anchors_v0.3_' + todayStamp() + '.json', 'application/json', engine.exportToJSON());
+    setStatus('JSON export letöltve (v0.3, séma 3, ' + engine.anchors.length + ' horgony).', 'ok');
+  }
+  function safeName(id) { return String(id).replace(/[^A-Za-z0-9._-]+/g, '_').slice(0, 80) || 'horgony'; }
+  function copyChain() {
+    if (!chainId) return;
+    copyText(engine.exportChainMarkdown(chainId)).then(function () { setStatus('A lánc vágólapra másolva (Markdown): ' + chainId, 'ok'); },
+      function (e) { setStatus(e.message, 'err'); });
+  }
+  function downloadChain() {
+    if (!chainId) return;
+    download('anchor_lanc_' + safeName(chainId) + '_' + todayStamp() + '.md', 'text/markdown', engine.exportChainMarkdown(chainId));
+    setStatus('A lánc Markdown-fájlja letöltve: ' + chainId, 'ok');
   }
   function copyList() {
     var rows = filteredRows();
@@ -467,7 +666,7 @@
 
     $('anchor-form').addEventListener('submit', onSubmit);
     $('anchor-form').addEventListener('reset', function () { showFormError(''); setTimeout(resetIndependence, 0); });
-    $('list').addEventListener('change', onListChange);
+    $('list').addEventListener('toggle', onListToggle, true);
     $('list').addEventListener('click', onListClick);
     $('btn-export-md').addEventListener('click', exportMD);
     $('btn-export-json').addEventListener('click', exportJSON);
@@ -476,6 +675,8 @@
       setStatus('Integritás újraellenőrzése…', '');
       verifyAndRender().then(function (c) { setStatus('Újraellenőrzés kész: ' + c.ok + ' egyezik, ' + c.mismatch + ' eltér, ' + c.none + ' hash nélkül.', c.mismatch ? 'warn' : 'ok'); });
     });
+    $('btn-chain-copy').addEventListener('click', copyChain);
+    $('btn-chain-md').addEventListener('click', downloadChain);
     $('btn-chain-close').addEventListener('click', function () { chainId = null; $('chain-panel').hidden = true; });
     $('import-file').addEventListener('change', onImportFile);
     ['flt-type', 'flt-status', 'flt-origin', 'flt-integrity', 'flt-tag'].forEach(function (id) { $(id).addEventListener('change', renderList); });
@@ -485,9 +686,11 @@
     renderList();
     ready = engine.migrate().then(function (rep) {
       if (rep.unavailable) {
-        setStatus('A v0.1 → v0.2 migráció hash nélkül maradt (nincs Web Crypto); az adatok sértetlenek.', 'warn');
-      } else if (rep.fromSchema < V2.SCHEMA_VERSION && engine.anchors.length) {
-        setStatus('Migráció v0.1 → v0.2: ' + rep.sealed + ' horgony kapott SHA-256 hash-t (basis: migrated)' + (rep.backedUp ? '. A régi nyers adat megvan a nexis_flare_anchors_backup_v0.1 kulcson.' : '.'), 'ok');
+        setStatus('A migráció hash nélkül maradt (nincs Web Crypto); az adatok sértetlenek.', 'warn');
+      } else if (rep.fromSchema < V3.SCHEMA_VERSION && engine.anchors.length) {
+        setStatus('Migráció séma ' + rep.fromSchema + ' → ' + V3.SCHEMA_VERSION + ' (v0.' + (rep.fromSchema >= 2 ? '2' : '1') + ' → v0.3): ' + rep.logsAdded + ' horgony kapott üres státusz-naplót' +
+          (rep.sealed ? ', ' + rep.sealed + ' SHA-256 hash-t (basis: migrated)' : '') +
+          (rep.backedUp ? '. A régi nyers adat megvan a ' + rep.backupKey + ' kulcson.' : '.'), 'ok');
       }
       return verifyAndRender();
     }).catch(function (e) { setStatus('Indítási hiba: ' + e.message, 'err'); });
@@ -498,6 +701,7 @@
     engine: engine,
     get ready() { return ready; },
     showChain: showChain,
+    renderOverview: renderOverview,
     renderList: renderList
   };
 

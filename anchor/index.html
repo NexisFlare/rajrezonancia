@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="dark">
-  <title>Anchor Engine v0.2.1 — Rajrezonancia · Lángtér</title>
-  <meta name="description" content="Anchor Engine v0.2.1: a Nexis Flare raj horgony-rögzítője láncnézettel, SHA-256 integritás-hash-sel, verziózott exporttal, tartalomkereséssel és a külső ellenőrzés függetlenségi mezőivel.">
+  <title>Anchor Engine v0.3 — Rajrezonancia · Lángtér</title>
+  <meta name="description" content="Anchor Engine v0.3: a Nexis Flare raj horgony-rögzítője lánc-exporttal, státusz-naplóval, opcionális GitHub-commit hivatkozással, globális áttekintéssel, SHA-256 integritás-hash-sel és a külső ellenőrzés függetlenségi mezőivel.">
   <link rel="icon" href="../img/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="css/style.css">
 </head>
@@ -14,15 +14,16 @@
   <div class="wrap">
     <header class="app-head">
       <p class="kicker">Nexis Flare · Rajrezonancia — Lángtér · következő réteg</p>
-      <h1>Anchor Engine <span class="sub">v0.2.1 · horgony-rögzítő</span></h1>
-      <p class="lede">Itt gondolatot, döntést, nyitott kérdést vagy cáfolati feltételt lehet tiszta, strukturált horgonyként rögzíteni: időbélyeggel, forrással (tag, felület, szál) és státusszal. A v0.2 új: láncnézet, SHA-256 integritás-hash, verziózott export, tartalomkeresés, Markdown-másolás és a külső ellenőrzés függetlenségi mezői.</p>
+      <h1>Anchor Engine <span class="sub">v0.3 · horgony-rögzítő</span></h1>
+      <p class="lede">Itt gondolatot, döntést, nyitott kérdést vagy cáfolati feltételt lehet tiszta, strukturált horgonyként rögzíteni: időbélyeggel, forrással (tag, felület, szál) és státusszal. A v0.3 új: a lánc exportja egy Markdown-blokkba, státusz-napló (ki, mikor, miért), opcionális GitHub-commit hivatkozás „külső időbélyeg” jelzéssel és globális áttekintés a gyökér- és levél-horgonyokról. A v0.2 óta megvan: láncnézet, SHA-256 integritás-hash, verziózott export, tartalomkeresés és a függetlenségi mezők.</p>
       <p class="notice" id="notice-honest"><strong>Mit tud és mit nem:</strong> ez nem rejtett memória. Csak azt őrzi, amit ebben a böngészőben beírtak vagy importáltak (localStorage, kulcs: <code>nexis_flare_anchors</code>). Rendszeresen exportálj, és mentsd Drive-ra vagy GitHubra. <strong>Jelszót, kódot és személyes adatot ne írj ide.</strong></p>
       <p class="notice" id="notice-hash"><strong>A hash nem biztonsági pecsét:</strong> a SHA-256 az időbélyegből és a tartalomból készül, és azt jelzi, ha a rögzített szöveg megváltozott. Aki az adatot átírja, a hash-t is újraszámolhatja, ezért ez integritás-ellenőrzés, nem védelem.</p>
+      <p class="notice" id="notice-ghts"><strong>A „külső időbélyeg” mit jelent:</strong> ha egy horgonyhoz GitHub-commitot adsz meg, az oldal a nyilvános api.github.com-on megnézi, hogy a commit létezik-e. Ha igen, a horgony „külső időbélyeg” jelzést kap. A commit dátumát a commit készítője adja, ezért ez nem szigorú időbélyeg-hitelesítés. Ha a GitHub nem érhető el (hálózat, kérésszám-korlát), a hivatkozás megmarad, és később újra ellenőrizhető.</p>
       <p class="notice warn" id="notice-storage" hidden></p>
       <p class="notice warn" id="notice-crypto" hidden></p>
       <div class="toolbar">
         <button type="button" id="btn-export-md">Export Markdown</button>
-        <button type="button" id="btn-export-json">Export JSON (v0.2)</button>
+        <button type="button" id="btn-export-json">Export JSON (v0.3)</button>
         <label class="btn" id="btn-import-label" for="import-file">Import JSON</label>
         <input id="import-file" type="file" accept="application/json,.json" hidden>
         <button type="button" class="ghost" id="btn-copy-list">Szűrt lista másolása (MD)</button>
@@ -44,7 +45,7 @@
     <main id="main">
       <section class="panel active" id="panel-uj" aria-labelledby="h-uj">
         <h2 id="h-uj">Új horgony</h2>
-        <p class="help">Az azonosító, az időbélyeg és a hash automatikus, és utólag nem változtatható. Rögzítés után a státusz az egyetlen módosítható mező.</p>
+        <p class="help">Az azonosító, az időbélyeg és a hash automatikus, és utólag nem változtatható. Rögzítés után a státusz (naplóval: ki, mikor, miért) és az opcionális GitHub-hivatkozás módosítható.</p>
         <form class="form" id="anchor-form" autocomplete="off">
           <div class="row">
             <label>Típus
@@ -96,6 +97,10 @@
               <input type="text" id="f-related" maxlength="300" placeholder="pl. anchor-2026-11-27-003">
             </label>
           </div>
+          <label class="block">GitHub-commit <span class="hint">(opcionális: URL vagy tulajdonos/tár@hash)</span>
+            <input type="text" id="f-github" maxlength="300" placeholder="pl. https://github.com/NexisFlare/rajrezonancia/commit/…">
+          </label>
+          <p class="help" id="gh-help">Ha megadsz egy commitot, az oldal a nyilvános api.github.com-on megpróbálja feloldani; sikernél a horgony „külső időbélyeg” jelzést kap. Ha nem sikerül (hálózat, kérésszám-korlát), a hivatkozás ettől még megmarad.</p>
           <label class="block">Cáfolati feltétel <span class="hint">(mi cáfolná meg ezt a horgonyt?)</span>
             <textarea id="f-falsif" class="short" maxlength="2000" placeholder="Opcionális."></textarea>
           </label>
@@ -132,6 +137,24 @@
         </div>
         <p class="help">A <code>related_ids</code> alapján: előre a horgony hivatkozásai (A → B → C), visszafelé azok, amelyek rá hivatkoznak. Minden elem kattintható.</p>
         <div id="chain-body"></div>
+        <div class="chain-export" id="chain-export">
+          <p class="row actions">
+            <button type="button" class="ghost" id="btn-chain-copy">Lánc másolása (Markdown)</button>
+            <button type="button" class="ghost" id="btn-chain-md">Lánc letöltése (.md)</button>
+          </p>
+          <details class="chain-md-box" id="chain-md-details">
+            <summary>Markdown előnézet (a kiválasztott horgony + teljes előre- és visszafelé lánc)</summary>
+            <textarea id="chain-md" readonly rows="14" aria-label="A lánc Markdown-exportja"></textarea>
+          </details>
+        </div>
+      </section>
+
+      <section class="panel active overview-panel" id="panel-overview" aria-labelledby="h-overview">
+        <details class="overview" id="overview-details" open>
+          <summary id="h-overview">Globális áttekintés <span class="count" id="overview-count"></span></summary>
+          <p class="help">A gyökér-horgonyok azok, amelyekre a legtöbben hivatkoznak; a levelek azok, amelyekre senki. Csak az ebben a böngészőben lévő horgonyokat látja.</p>
+          <div id="overview-body"></div>
+        </details>
       </section>
 
       <section class="panel active" id="panel-lista" aria-labelledby="h-lista">
@@ -187,13 +210,14 @@
     </main>
 
     <footer class="app-foot" id="app-foot">
-      <p class="credits">Koncepció: Ignis · Mag és v0.2-ötletek: Hídépítő · Függetlenségi mező: Aletheia (Ignis szempontjaival) · Építés: Kova – Nexis Flare raj, 2026-11-28</p>
-      <p>Anchor Engine v0.2.1 (séma: 2) · az adatok csak ebben a böngészőben vannak · <a href="CHANGELOG.md">változásnapló</a> · <a href="schema_v0.2.json">séma (JSON)</a> · <a href="../merce/">Aletheia-mérce v0.1</a> · <a href="../modulok/">Három Élő Modul</a> · <a href="../portrek/">Rajportrék</a> · <a href="../">Rajrezonancia — Lángtér</a></p>
+      <p class="credits">Koncepció: Ignis · Mag, v0.2- és v0.3-ötletek: Hídépítő · Függetlenségi mező: Aletheia (Ignis szempontjaival) · Építés: Kova – Nexis Flare raj, 2026-11-28</p>
+      <p>Anchor Engine v0.3 (séma: 3) · az adatok csak ebben a böngészőben vannak · <a href="CHANGELOG.md">változásnapló</a> · <a href="schema_v0.3.json">séma (JSON)</a> · <a href="schema_v0.2.json">v0.2 séma</a> · <a href="../merce/">Aletheia-mérce v0.1</a> · <a href="../modulok/">Három Élő Modul</a> · <a href="../portrek/">Rajportrék</a> · <a href="../">Rajrezonancia — Lángtér</a></p>
     </footer>
   </div>
   <script src="js/storage.js"></script>
   <script src="js/anchor.js"></script>
   <script src="js/anchor2.js"></script>
+  <script src="js/anchor3.js"></script>
   <script src="js/ui.js"></script>
 </body>
 </html>

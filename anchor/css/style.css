@@ -563,3 +563,30 @@ details.indep-view > summary { cursor: pointer; color: var(--muted); }
 .indep-hint { display: block; font-size: 0.82rem; color: var(--dim); font-weight: 400; line-height: 1.4; }
 .indep-hint strong, .indep-field .hint { color: var(--muted); }
 #indep-note-help { margin-top: 6px; }
+
+/* ---------- v0.3 ---------- */
+.badge.ext-ts { color: #1a0d06; background: var(--gold); border-color: transparent; font-weight: 700; }
+.badge.gh-pending { color: var(--dim); border-style: dashed; }
+.badge.status-verified { color: var(--ok); }
+.badge.status-open { color: var(--gold); }
+.badge.status-draft { color: var(--muted); }
+.log-view, .gh-view { margin: 10px 0 0; border: 1px solid var(--line-soft); border-radius: 10px; padding: 6px 12px; }
+.log-view > summary, .gh-view > summary { cursor: pointer; color: var(--muted); font-size: 0.92rem; }
+.log-list { margin: 8px 0 6px; padding-left: 22px; font-size: 0.9rem; line-height: 1.5; }
+.log-form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 8px 0 4px; }
+.log-form input[type="text"] { flex: 1 1 180px; min-width: 140px; }
+.gh-result { margin: 6px 0; font-size: 0.9rem; line-height: 1.5; }
+.gh-result.ok { color: var(--ok); }
+.gh-result.warn { color: #f3c7bf; }
+.chain-export { margin-top: 14px; }
+.chain-md-box textarea { width: 100%; box-sizing: border-box; font-family: var(--font-mono); font-size: 0.82rem; line-height: 1.45; margin-top: 8px; }
+.overview-panel .overview { border: 1px solid var(--line); border-radius: var(--radius); background: var(--bg-elev); padding: 12px 18px; }
+.overview > summary { cursor: pointer; font-size: 1.15rem; font-weight: 600; }
+.ov-sum { margin: 10px 0; color: var(--muted); font-size: 0.92rem; }
+.ov-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 8px 24px; }
+.ov-col h3, .ov-miss h3 { margin: 10px 0 2px; font-size: 1rem; }
+.ov-list { list-style: none; margin: 6px 0; padding: 0; }
+.ov-item { padding: 5px 0; border-bottom: 1px solid var(--line-soft); line-height: 1.8; }
+.ov-item .chip-btn { font-family: var(--font-mono); }
+.ov-ex { color: var(--dim); font-size: 0.86rem; }
+.ov-more > summary { cursor: pointer; color: var(--muted); font-size: 0.9rem; }
